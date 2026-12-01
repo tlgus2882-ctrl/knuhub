@@ -1,6 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { removeObjects as removeStorageObjects } from "@/lib/storage-remove";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { downloadGitHubArchive, entriesFromGitHubArchive, parseGitHubRepo, type GitHubArchive } from "@/lib/submissions/github";
 import { prepareUpload, SUBMISSION_MAX_FILES, UploadTooLargeError, type PreparedUpload } from "@/lib/submissions/prepare-upload";
@@ -107,11 +109,11 @@ function failed(action: string, error: { code: string; message: string }): Submi
   return { error: SUBMISSION_ERRORS[error.code] ?? UNKNOWN_ERROR };
 }
 
-// Files no longer in a submission. If this fails they stay in Storage, but
-// nobody else can read them: reads go through the submission's file list.
+// Files no longer in a submission, as submit_files() / delete_submission() listed them. With the
+// secret key: in a 팀 과제 they may sit in a teammate's folder, which only its owner may remove
+// (docs/adr/0002). If this fails they stay in Storage, but nobody can read them: reads go through
+// the submission's file list.
 async function removeObjects(action: string, storagePaths: string[] | null) {
   if (!storagePaths?.length) return;
-  const supabase = await createServerSupabase();
-  const { error } = await supabase.storage.from(SUBMISSION_BUCKET).remove(storagePaths);
-  if (error) console.error(`${action}: removing old files failed`, error.message);
+  await removeStorageObjects(createAdminSupabase(), SUBMISSION_BUCKET, storagePaths, action);
 }

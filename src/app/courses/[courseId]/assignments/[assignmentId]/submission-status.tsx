@@ -8,31 +8,25 @@ import { sameTime } from "./ai-review-result";
 import { StatusFilter } from "./status-filter";
 import { submissionHref } from "./submissions/submission-href";
 
-type Props = { courseId: string; assignmentId: string; dueAt: string };
+type Props = { courseId: string; assignmentId: string; dueAt: string; /** A 팀 과제: one row per team. */ team?: boolean };
 
-/** One 수강생's row. The generated types miss that a missing submission comes back as null. */
+/** One 수강생's (or team's) row. The generated types miss that a missing submission comes back as null. */
 type StatusRow = {
-  student_id: string;
-  name: string;
-  student_number: string | null;
+  key: string;
+  who: React.ReactNode;
+  detail: React.ReactNode;
   submission_id: string | null;
   submitted_at: string | null;
 };
 
+type TeamMember = { user_id: string | null; name: string; student_number: string | null };
+
 // 제출 현황 표: every 수강생, submitted or not. submission_status() lets only the
 // course's professor and assistants read it (docs/adr/0002).
-export async function SubmissionStatus({ courseId, assignmentId, dueAt }: Props) {
+export async function SubmissionStatus({ courseId, assignmentId, dueAt, team = false }: Props) {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.rpc("submission_status", {
-    target_assignment: assignmentId,
-  });
-  if (error) {
-    // 42501: not this course's professor or assistant (the page hides the section then anyway).
-    if (error.code !== "42501") console.error("submission_status failed", error.message);
-    return null;
-  }
-
-  const rows = data as StatusRow[];
+  const rows = team ? await teamRows(supabase, assignmentId) : await studentRows(supabase, assignmentId);
+  if (!rows) return null;
   // 1차 검사 results, readable by the same professor and assistants (RLS).
   const [{ data: checks }, { data: assignment }] = await Promise.all([
     supabase
@@ -67,7 +61,8 @@ export async function SubmissionStatus({ courseId, assignmentId, dueAt }: Props)
       <h2 className="text-lg font-semibold">
         제출 현황{" "}
         <span className="text-muted-foreground">
-          {submitted}/{rows.length}명
+          {submitted}/{rows.length}
+          {team ? "팀" : "명"}
         </span>
       </h2>
       {rows.length ? (
@@ -76,8 +71,8 @@ export async function SubmissionStatus({ courseId, assignmentId, dueAt }: Props)
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-2 font-medium">이름</th>
-                  <th className="px-4 py-2 font-medium">학번</th>
+                  <th className="px-4 py-2 font-medium">{team ? "팀" : "이름"}</th>
+                  <th className="px-4 py-2 font-medium">{team ? "팀원" : "학번"}</th>
                   <th className="px-4 py-2 font-medium">제출</th>
                   <th className="px-4 py-2 font-medium">제출 시각</th>
                   <th className="px-4 py-2 font-medium">1차 검사</th>
@@ -88,13 +83,11 @@ export async function SubmissionStatus({ courseId, assignmentId, dueAt }: Props)
                   const firstCheck = firstCheckOf(row);
                   return (
                     <tr
-                      key={row.student_id}
+                      key={row.key}
                       className={firstCheck?.label === "suspicious" ? undefined : "group-data-[filter=suspicious]/status:hidden"}
                     >
-                      <td className="px-4 py-2">
-                        <UserLink userId={row.student_id} name={row.name} />
-                      </td>
-                      <td className="px-4 py-2 text-muted-foreground">{row.student_number ?? "학번 없음"}</td>
+                      <td className="px-4 py-2">{row.who}</td>
+                      <td className="px-4 py-2 text-muted-foreground">{row.detail}</td>
                       <td className="px-4 py-2">
                         {row.submission_id ? (
                           <Link
@@ -126,7 +119,7 @@ export async function SubmissionStatus({ courseId, assignmentId, dueAt }: Props)
           </div>
         </StatusFilter>
       ) : (
-        <p className="text-sm text-muted-foreground">아직 수강생이 없어요.</p>
+        <p className="text-sm text-muted-foreground">{team ? "팀 추첨 결과에 팀이 없어요." : "아직 수강생이 없어요."}</p>
       )}
     </section>
   );
@@ -163,4 +156,48 @@ function FirstCheckBadge({ cell }: { cell: FirstCheckCell | null }) {
       {cell.wasSuspicious && <span className="text-xs text-muted-foreground">이전 결과: 의심</span>}
     </span>
   );
+}
+
+type Supabase = Awaited<ReturnType<typeof createServerSupabase>>;
+
+function logUnlessForbidden(name: string, error: { code: string; message: string }) {
+  // 42501: not this course's professor or assistant (the page hides the section then anyway).
+  if (error.code !== "42501") console.error(`${name} failed`, error.message);
+}
+
+// submission_status() / team_submission_status() let only the course's professor and assistants read them.
+async function studentRows(supabase: Supabase, assignmentId: string): Promise<StatusRow[] | null> {
+  const { data, error } = await supabase.rpc("submission_status", { target_assignment: assignmentId });
+  if (error) {
+    logUnlessForbidden("submission_status", error);
+    return null;
+  }
+  return data.map((r) => ({
+    key: r.student_id,
+    who: <UserLink userId={r.student_id} name={r.name} />,
+    detail: r.student_number ?? "학번 없음",
+    submission_id: r.submission_id,
+    submitted_at: r.submitted_at,
+  }));
+}
+
+async function teamRows(supabase: Supabase, assignmentId: string): Promise<StatusRow[] | null> {
+  const { data, error } = await supabase.rpc("team_submission_status", { target_assignment: assignmentId });
+  if (error) {
+    logUnlessForbidden("team_submission_status", error);
+    return null;
+  }
+  return data.map((r) => ({
+    key: String(r.team_no),
+    who: `${r.team_no}팀`,
+    detail: (
+      <span className="flex flex-wrap gap-x-2">
+        {(r.members as TeamMember[]).map((m, i) =>
+          m.user_id ? <UserLink key={m.user_id} userId={m.user_id} name={m.name} /> : <span key={`guest-${i}`}>{m.name}</span>,
+        )}
+      </span>
+    ),
+    submission_id: r.submission_id,
+    submitted_at: r.submitted_at,
+  }));
 }

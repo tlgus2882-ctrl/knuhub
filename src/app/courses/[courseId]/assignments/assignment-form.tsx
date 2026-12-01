@@ -13,8 +13,13 @@ import { ASSIGNMENT_FILE_LIMIT_LABEL, attachFiles, oversizedFiles, oversizedMess
 import { CriteriaRows, toCriteria, toRows, trimRows } from "./criteria-rows";
 import { DeadlineInput } from "./deadline-input";
 
+/** A published 팀 추첨 of the 과목 that a 팀 과제 can use. */
+export type TeamDrawOption = { postId: string; title: string };
+
 type Props = {
   courseId: string;
+  /** The 과목's published 팀 추첨, to make a 팀 과제 from. */
+  teamDraws: TeamDrawOption[];
   /** A new 과제's 마감 to start from (datetime-local value in Korean time). */
   defaultDue?: string;
   /** Present when editing an existing assignment. */
@@ -28,12 +33,15 @@ type Props = {
     lateInput: string | null;
     visibility: Visibility;
     published: boolean;
+    teamDrawPostId: string | null;
+    /** It has 제출물, so whether it is a 팀 과제 (and with which teams) is fixed. */
+    teamLocked: boolean;
   };
 };
 
 // Saves the 과제 first (the 채점 항목 and 첨부파일 need its id), then saves the 채점 항목 and
 // attaches the picked files, and opens it. Editing leaves the 채점 항목 to the 과제 화면.
-export function AssignmentForm({ courseId, defaultDue, assignment }: Props) {
+export function AssignmentForm({ courseId, teamDraws, defaultDue, assignment }: Props) {
   const router = useRouter();
   const [due, setDue] = useState(assignment?.dueInput ?? defaultDue ?? "");
   // A new 과제 takes 지각 제출 for a week after the 마감 by default; the 지각 제출 마감 follows
@@ -164,6 +172,32 @@ export function AssignmentForm({ courseId, defaultDue, assignment }: Props) {
             : "마감이 지나면 제출을 받지 않아요."}
         </p>
       </fieldset>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="team_draw_post_id">제출 단위</Label>
+        {assignment?.teamLocked && <input type="hidden" name="team_draw_post_id" value={assignment.teamDrawPostId ?? ""} />}
+        <select
+          id="team_draw_post_id"
+          name={assignment?.teamLocked ? undefined : "team_draw_post_id"}
+          defaultValue={assignment?.teamDrawPostId ?? ""}
+          disabled={assignment?.teamLocked}
+          className="h-9 rounded-lg border border-input bg-transparent px-2 text-sm"
+        >
+          <option value="">개인 과제 (수강생마다 제출물 하나)</option>
+          {teamDraws.map((d) => (
+            <option key={d.postId} value={d.postId}>
+              팀 과제: {d.title}
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-muted-foreground">
+          {assignment?.teamLocked
+            ? "제출물이 있어서 바꿀 수 없어요."
+            : teamDraws.length
+              ? "팀 과제는 고른 팀 추첨의 팀마다 제출물이 하나이고, 팀원 누구나 내고 다시 내고 지울 수 있어요. 제출물이 생기면 바꿀 수 없어요."
+              : "팀 과제를 내려면 먼저 과목 게시판에서 팀 추첨을 하고 결과를 공개해 주세요."}
+        </p>
+      </div>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">채점 후 공개 범위</legend>

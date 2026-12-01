@@ -11,6 +11,12 @@ import { VISIBILITY_LABEL, type Visibility } from "../../visibility";
 export type AssignmentFormState = { error: string | null; assignmentId?: string };
 
 const NOT_ALLOWED = "이 과목의 담당 교수나 조교만 과제를 공지하고 고칠 수 있어요.";
+// Raised by check_assignment_team_draw() (supabase/migrations/*_team_assignment.sql).
+const TEAM_DRAW_ERROR = "팀 과제는 이 과목의 공개된 팀 추첨만 고를 수 있고, 제출물이 생긴 뒤에는 바꿀 수 없어요.";
+
+function saveFailed(error: { code: string }): AssignmentFormState {
+  return { error: error.code === "KH023" ? TEAM_DRAW_ERROR : NOT_ALLOWED };
+}
 
 type AssignmentFields = {
   title: string;
@@ -19,6 +25,8 @@ type AssignmentFields = {
   late_due_at: string | null;
   visibility: Visibility;
   published: boolean;
+  /** The 팀 추첨 whose teams submit (a 팀 과제), or null for one 제출물 per 수강생. */
+  team_draw_post_id: string | null;
 };
 
 function readFields(form: FormData): AssignmentFields | { error: string } {
@@ -39,8 +47,17 @@ function readFields(form: FormData): AssignmentFields | { error: string } {
   if (!Object.hasOwn(VISIBILITY_LABEL, visibility)) return { error: "공개 범위를 골라 주세요." };
 
   const published = form.get("published") !== "false";
+  const teamDraw = String(form.get("team_draw_post_id") ?? "");
 
-  return { title, description, due_at: dueAt, late_due_at: lateDueAt, visibility: visibility as Visibility, published };
+  return {
+    title,
+    description,
+    due_at: dueAt,
+    late_due_at: lateDueAt,
+    visibility: visibility as Visibility,
+    published,
+    team_draw_post_id: teamDraw || null,
+  };
 }
 
 // Only the course's professor and assistants may write; RLS enforces it (docs/adr/0002).
@@ -56,7 +73,7 @@ export async function createAssignment(form: FormData): Promise<AssignmentFormSt
     .select("id")
     .single();
 
-  if (error) return { error: NOT_ALLOWED };
+  if (error) return saveFailed(error);
 
   return { error: null, assignmentId: data.id };
 }
@@ -75,7 +92,8 @@ export async function updateAssignment(form: FormData): Promise<AssignmentFormSt
     .eq("course_id", courseId)
     .select("id");
 
-  if (error || !data?.length) return { error: NOT_ALLOWED };
+  if (error) return saveFailed(error);
+  if (!data?.length) return { error: NOT_ALLOWED };
 
   return { error: null, assignmentId };
 }

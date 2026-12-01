@@ -1,20 +1,21 @@
+import { mySubmissionId, NO_SUBMISSION } from "@/lib/submissions/my-submission";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatKst } from "@/lib/time";
 import { AiReviewResult } from "./ai-review-result";
 import { SelfCheckButton } from "./self-check-button";
 
-type Props = { courseId: string; assignmentId: string; studentId: string; open: boolean };
+type Props = { courseId: string; assignmentId: string; open: boolean };
 
 // The signed-in 수강생's 셀프 점검 for one assignment: the button and their own results (RLS shows no one else).
-export async function SelfCheck({ courseId, assignmentId, studentId, open }: Props) {
+export async function SelfCheck({ courseId, assignmentId, open }: Props) {
   const supabase = await createServerSupabase();
+  const submissionId = await mySubmissionId(supabase, assignmentId);
   const [{ data: assignment }, { data: submission }, { data: usage }, { data: limit }] = await Promise.all([
     supabase.from("assignment").select("criteria_version").eq("id", assignmentId).single(),
     supabase
       .from("submission")
       .select("id, submitted_at, submission_history(id, submitted_at), self_check(id, submitted_at, criteria_version, criteria, opinions, created_at)")
-      .eq("assignment_id", assignmentId)
-      .eq("student_id", studentId)
+      .eq("id", submissionId ?? NO_SUBMISSION)
       .order("created_at", { referencedTable: "self_check", ascending: false })
       .maybeSingle(),
     supabase.from("self_check_usage").select("used").eq("assignment_id", assignmentId).maybeSingle(),
@@ -30,7 +31,7 @@ export async function SelfCheck({ courseId, assignmentId, studentId, open }: Pro
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">셀프 점검</h2>
         <p className="text-sm text-muted-foreground">
-          마감 전에 내 제출물을 채점 항목별로 AI에게 점검받아요. 결과는 나만 봐요. AI 검토 의견은 점수가 아니라
+          마감 전에 내 제출물을 채점 항목별로 AI에게 점검받아요. 결과는 나만 봐요 (팀 과제는 팀원끼리 보고 횟수도 함께 써요). AI 검토 의견은 점수가 아니라
           참고 의견이고, 최종 평가는 교수님이 해요.
         </p>
       </div>

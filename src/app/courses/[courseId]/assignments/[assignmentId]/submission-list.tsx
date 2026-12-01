@@ -4,7 +4,9 @@ import { Code } from "lucide-react";
 import Link from "next/link";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
+import { TeamChips } from "@/components/team-chips";
 import { UserChip } from "@/components/user-link";
+import { mySubmissionId } from "@/lib/submissions/my-submission";
 import { LateBadge } from "./late-badge";
 import { SubmissionFileList } from "./submission-files";
 import { RecommendedBadge } from "@/app/recommendations/recommended-badge";
@@ -13,7 +15,7 @@ import { submissionFileHrefs, submissionHref } from "./submissions/submission-hr
 type Props = {
   courseId: string;
   assignmentId: string;
-  /** Left out of the list because "내 제출물" already shows it. */
+  /** The viewer is a 수강생: their own (their team's) 제출물 is left out, since "내 제출물" already shows it. */
   viewerId?: string;
   /** The 마감: later 제출물 get a 지각 badge. */
   dueAt: string;
@@ -25,9 +27,10 @@ export async function SubmissionList({ courseId, assignmentId, viewerId, dueAt }
   const supabase = await createServerSupabase();
   let query = supabase
     .from("submission")
-    .select("id, submitted_at, student_id, profile(name, student_number), submission_file(path, size, storage_path), recommendation(submission_id)")
+    .select("id, submitted_at, student_id, team_no, profile(name, student_number), submission_file(path, size, storage_path), recommendation(submission_id)")
     .eq("assignment_id", assignmentId);
-  if (viewerId) query = query.neq("student_id", viewerId);
+  const mine = viewerId ? await mySubmissionId(supabase, assignmentId) : null;
+  if (mine) query = query.neq("id", mine);
   const { data: submissions } = await query.order("submitted_at");
 
   const rows = submissions ?? [];
@@ -42,11 +45,15 @@ export async function SubmissionList({ courseId, assignmentId, viewerId, dueAt }
           {rows.map((submission) => (
             <li key={submission.id} className="flex flex-col gap-3 p-4">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <UserChip
-                  userId={submission.student_id}
-                  name={submission.profile?.name ?? "알 수 없음"}
-                  studentNumber={submission.profile?.student_number ?? null}
-                />
+                {submission.team_no ? (
+                  <TeamChips submissionId={submission.id} teamNo={submission.team_no} />
+                ) : (
+                  <UserChip
+                    userId={submission.student_id}
+                    name={submission.profile?.name ?? "알 수 없음"}
+                    studentNumber={submission.profile?.student_number ?? null}
+                  />
+                )}
                 {submission.recommendation && <RecommendedBadge />}
                 <span className="order-last basis-full text-sm text-muted-foreground sm:order-none sm:basis-auto">
                   {formatKst(submission.submitted_at)} <LateBadge submittedAt={submission.submitted_at} dueAt={dueAt} />
