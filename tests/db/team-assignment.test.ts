@@ -196,9 +196,10 @@ describe("팀 과제", () => {
 
     await bob.client.from("review").insert({ submission_id: team1, body: "우리 팀 코드 점검" });
 
-    const kinds = async (user: TestUser) => ((await user.client.from("notification").select("kind")).data ?? []).map((n) => n.kind);
-    expect(await kinds(alice)).toEqual(["review"]);
-    expect(await kinds(bob)).toEqual([]);
+    // The 팀 추첨 itself is a 과목 공지, so only review notifications are counted here.
+    const reviews = async (user: TestUser) => ((await user.client.from("notification").select("kind").eq("kind", "review")).data ?? []).length;
+    expect(await reviews(alice)).toBe(1);
+    expect(await reviews(bob)).toBe(0);
   });
 
   it("프로필 목록에 내가 속한 팀의 제출물도 나온다", async () => {
