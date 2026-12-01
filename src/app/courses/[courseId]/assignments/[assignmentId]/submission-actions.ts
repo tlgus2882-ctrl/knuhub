@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { gitHubSetup, usableToken } from "@/lib/github/connection";
 import { removeObjects as removeStorageObjects } from "@/lib/storage-remove";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -40,7 +41,8 @@ export async function submitUploadedFiles(
 
 const TOO_LARGE = "node_modules, .git 같은 폴더를 빼고도 20MB가 넘어서 제출할 수 없어요.";
 const GITHUB_ERRORS: Record<Exclude<GitHubArchive, { ok: true }>["reason"], string> = {
-  "repo-not-found": "저장소를 찾지 못했어요. 주소가 맞는지, 공개 저장소인지 확인해 주세요. 비공개 저장소는 가져올 수 없어요.",
+  "repo-not-found":
+    "저장소를 찾지 못했어요. 주소가 맞는지 확인해 주세요. 비공개 저장소는 프로필에서 GitHub 계정을 연결하고, 앱에 그 저장소를 허락해야 가져올 수 있어요.",
   "branch-not-found": "그 브랜치가 저장소에 없어요. 브랜치 이름을 확인해 주세요. 비워 두면 기본 브랜치를 가져와요.",
   "too-large": TOO_LARGE,
   unavailable: "GitHub에서 가져오지 못했어요. 잠시 뒤에 다시 해 주세요.",
@@ -69,7 +71,13 @@ export async function submitFromGitHub(_prev: SubmissionActionState, form: FormD
   ]);
   if (!canSubmit || !auth.user) return { error: SUBMISSION_ERRORS.KH003 };
 
-  const archive = await downloadGitHubArchive(repo);
+  // Public first; a repository GitHub hides (private) is tried again with the student's GitHub connection.
+  let archive = await downloadGitHubArchive(repo);
+  if (!archive.ok && archive.reason === "repo-not-found") {
+    const setup = gitHubSetup();
+    const token = setup && (await usableToken(createAdminSupabase(), auth.user.id, setup));
+    if (token) archive = await downloadGitHubArchive(repo, { token });
+  }
   if (!archive.ok) return { error: GITHUB_ERRORS[archive.reason] };
 
   let prepared: PreparedUpload;

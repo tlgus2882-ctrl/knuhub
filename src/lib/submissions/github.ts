@@ -1,5 +1,6 @@
-// GitHub 공개 저장소로 제출 (#56): the server downloads a branch's archive, which then goes
-// through the same 업로드 준비 as a zip. Only public repositories: no GitHub account is linked.
+// GitHub 저장소로 제출 (#56, #113): the server downloads a branch's archive, which then goes
+// through the same 업로드 준비 as a zip. Public repositories need nothing; private ones need the
+// student's GitHub connection (a token of the app they allowed to read that repository).
 import { entriesFromZip, type UploadEntry } from "./prepare-upload";
 
 export type GitHubRepo = { owner: string; repo: string; branch: string | null };
@@ -38,15 +39,23 @@ export type GitHubArchive =
 const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
 const TIMEOUT_MS = 30_000;
 
+type DownloadOptions = {
+  /** The student's GitHub App token: reads the private repositories they allowed the app. */
+  token?: string;
+  fetch?: typeof fetch;
+};
+
 /** Downloads the branch (or the default branch) as a zip. Server only: codeload.github.com sends no CORS headers. */
-export async function downloadGitHubArchive({ owner, repo, branch }: GitHubRepo): Promise<GitHubArchive> {
+export async function downloadGitHubArchive({ owner, repo, branch }: GitHubRepo, { token, fetch: fetchImpl = fetch }: DownloadOptions = {}): Promise<GitHubArchive> {
   const ref = branch ? `refs/heads/${branch.split("/").map(encodeURIComponent).join("/")}` : "HEAD";
+  // With a token, the API's zipball (it redirects to codeload with a short-lived signed address).
+  const url = token
+    ? `https://api.github.com/repos/${owner}/${repo}/zipball${branch ? `/${ref}` : ""}`
+    : `https://codeload.github.com/${owner}/${repo}/zip/${ref}`;
+  const headers: Record<string, string> = token ? { accept: "application/vnd.github+json", authorization: `Bearer ${token}` } : {};
   try {
-    const response = await fetch(`https://codeload.github.com/${owner}/${repo}/zip/${ref}`, {
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: "no-store",
-    });
-    if (response.status === 404) return { ok: false, reason: await notFoundReason(owner, repo, branch) };
+    const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+    if (response.status === 404) return { ok: false, reason: await notFoundReason(owner, repo, branch, headers, fetchImpl) };
     if (!response.ok || !response.body) return { ok: false, reason: "unavailable" };
     if (Number(response.headers.get("content-length")) > MAX_ARCHIVE_BYTES) return { ok: false, reason: "too-large" };
     const zip = await readAtMost(response.body, MAX_ARCHIVE_BYTES);
@@ -59,10 +68,10 @@ export async function downloadGitHubArchive({ owner, repo, branch }: GitHubRepo)
 
 // codeload answers 404 both for a missing (or private) repository and a missing branch. GitHub's
 // API tells them apart: it also answers 404 for a private repository, so the two can't be told apart.
-async function notFoundReason(owner: string, repo: string, branch: string | null) {
+async function notFoundReason(owner: string, repo: string, branch: string | null, headers: Record<string, string>, fetchImpl: typeof fetch) {
   if (!branch) return "repo-not-found";
-  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
-    headers: { accept: "application/vnd.github+json" },
+  const response = await fetchImpl(`https://api.github.com/repos/${owner}/${repo}`, {
+    headers: { accept: "application/vnd.github+json", ...headers },
     signal: AbortSignal.timeout(TIMEOUT_MS),
     cache: "no-store",
   });
