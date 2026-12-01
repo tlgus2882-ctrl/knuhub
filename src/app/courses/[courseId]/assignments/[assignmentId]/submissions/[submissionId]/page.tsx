@@ -21,6 +21,7 @@ import { NotebookView } from "./notebook-view";
 import { isPdf } from "@/lib/submissions/pdf";
 import { PdfView } from "./pdf-view";
 import { Reviews } from "./reviews";
+import { ReviewSummary } from "./review-summary";
 
 type Route = "/courses/[courseId]/assignments/[assignmentId]/submissions/[submissionId]";
 type Params = Awaited<PageProps<Route>["params"]>;
@@ -164,6 +165,8 @@ async function SubmissionView({
           <FirstCheckOpinions courseId={courseId} assignmentId={assignmentId} submission={{ ...submission, id: submissionId }} />
         </div>
       </div>
+
+      <ReviewSummary courseId={courseId} assignmentId={assignmentId} submissionId={submissionId} />
 
       <Reviews
         courseId={courseId}

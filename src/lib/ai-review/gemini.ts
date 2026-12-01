@@ -16,21 +16,21 @@ function parts({ user, images = [] }: Prompt) {
 export const GEMINI_MODEL = process.env.AI_REVIEW_MODEL ?? "gemini-3.5-flash-lite";
 
 /** The Gemini adapter for AI 검토, or null when this server has no Gemini API key. */
-export function geminiReviewModel(onUsage?: (usage: TokenUsage) => void): ReviewModel | null {
+export function geminiReviewModel(onUsage?: (usage: TokenUsage) => void, name = GEMINI_MODEL): ReviewModel | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
   const client = new GoogleGenAI({ apiKey });
   return {
     async countTokens(prompt) {
       const { totalTokens } = await client.models.countTokens({
-        model: GEMINI_MODEL,
+        model: name,
         contents: [{ role: "user", parts: [{ text: prompt.system }, ...parts(prompt)] }],
       });
       return totalTokens ?? Infinity;
     },
     async generate(prompt, schema) {
       const response = await client.models.generateContent({
-        model: GEMINI_MODEL,
+        model: name,
         contents: [{ role: "user", parts: parts(prompt) }],
         config: {
           systemInstruction: prompt.system,

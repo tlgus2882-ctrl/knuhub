@@ -749,6 +749,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"review_summary": {
+                  Row: {
+                    "code_included": boolean,"created_at": string,"fingerprint": string,"strengths": NonNullable<Json>,"submission_id": string,"weaknesses": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code_included": boolean,"created_at"?: string,"fingerprint": string,"strengths": NonNullable<Json>,"submission_id": string,"weaknesses": NonNullable<Json>
+                  }
+                  Update: {
+                    "code_included"?: boolean,"created_at"?: string,"fingerprint"?: string,"strengths"?: NonNullable<Json>,"submission_id"?: string,"weaknesses"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_summary_submission_id_fkey"
+      columns: ["submission_id"]
+isOneToOne: true
+      referencedRelation: "submission"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"self_check": {
                   Row: {
                     "created_at": string,"criteria": NonNullable<Json>,"criteria_version": number,"id": string,"opinions": NonNullable<Json>,"submission_id": string,"submitted_at": string
@@ -1161,6 +1181,9 @@ isOneToOne: false
 "is_reported_chat_message":
 { Args: { "target_message": string }; Returns: boolean
                            },
+"is_submission_author_or_staff":
+{ Args: { "target_submission": string }; Returns: boolean
+                           },
 "is_submission_course_professor":
 { Args: { "target_submission": string }; Returns: boolean
                            },
@@ -1233,6 +1256,12 @@ isOneToOne: false
                            },
 "review_author_role":
 { Args: { "review_author": string,"target_submission": string }; Returns: string
+                           },
+"review_summary_fingerprint":
+{ Args: { "target_submission": string }; Returns: string
+                           },
+"review_summary_state":
+{ Args: { "target_submission": string }; Returns: string
                            },
 "save_grading_criteria":
 { Args: { "criteria": Json,"target_assignment": string }; Returns: number
