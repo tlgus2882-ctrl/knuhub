@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { NO_CONTACT_SETTINGS } from "./contact-visibility";
 import { BioForm } from "./bio-form";
+import { GitHubConnection } from "./github-connection";
 import { ProfileFiles } from "./files/profile-files";
 import { ProfileForm } from "./profile-form";
 
-export default function ProfilePage() {
+export default function ProfilePage({ searchParams }: PageProps<"/profile">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-6 py-16">
       <Link href="/" className="text-sm text-muted-foreground underline hover:text-primary">
@@ -20,7 +21,9 @@ export default function ProfilePage() {
         </Suspense>
       </div>
       <Suspense fallback={<p className="text-sm text-muted-foreground">불러오는 중…</p>}>
-        <MyProfile />
+        {searchParams.then(({ github }) => (
+          <MyProfile github={typeof github === "string" ? github : undefined} />
+        ))}
       </Suspense>
     </main>
   );
@@ -40,7 +43,7 @@ async function PublicProfileButton() {
   );
 }
 
-async function MyProfile() {
+async function MyProfile({ github }: { github?: string }) {
   const supabase = await createServerSupabase();
   const {
     data: { user },
@@ -72,6 +75,7 @@ async function MyProfile() {
       />
       <BioForm bio={profile?.bio ?? ""} />
       <ProfileFiles ownerId={user.id} editable />
+      <GitHubConnection result={github} />
       <Link href="/profile/withdraw" className="self-start text-sm text-muted-foreground underline hover:text-primary">
         탈퇴하기
       </Link>

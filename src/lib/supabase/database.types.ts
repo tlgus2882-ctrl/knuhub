@@ -462,6 +462,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"github_connection": {
+                  Row: {
+                    "access_expires_at": string | null,"access_token": string,"github_login": string,"refresh_expires_at": string | null,"refresh_token": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_expires_at"?: string | null,"access_token": string,"github_login": string,"refresh_expires_at"?: string | null,"refresh_token"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "access_expires_at"?: string | null,"access_token"?: string,"github_login"?: string,"refresh_expires_at"?: string | null,"refresh_token"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "github_connection_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profile"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"grade_appeal": {
                   Row: {
                     "answer": string | null,"answered_at": string | null,"answered_by": string | null,"assignment_id": string,"body": string,"created_at": string,"student_id": string
@@ -1251,6 +1271,9 @@ isOneToOne: false
                            },
 "my_team_no":
 { Args: { "target_assignment": string }; Returns: number
+                           },
+"my_github_login":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "my_submission":
 { Args: { "target_assignment": string }; Returns: string

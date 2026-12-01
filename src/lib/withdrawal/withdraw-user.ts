@@ -8,6 +8,7 @@
 // pointing to missing files.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { disconnect as disconnectGitHub } from "@/lib/github/connection";
 import { PROFILE_FILE_BUCKET } from "@/lib/profile-files/storage";
 import { removeObjects } from "@/lib/storage-remove";
 import { SUBMISSION_BUCKET } from "@/lib/submissions/storage";
@@ -32,6 +33,10 @@ export async function withdrawUser({ userClient, adminClient }: WithdrawInput): 
   if (error) return { error: { code: error.code, message: error.message } };
   const { data: profileFilePaths, error: profileFilesError } = await userClient.rpc("my_profile_file_objects");
   if (profileFilesError) return { error: { code: profileFilesError.code, message: profileFilesError.message } };
+
+  // Take back the GitHub App's access while the tokens are still here (the row goes with the user).
+  // Best effort: the student can also revoke it on GitHub.
+  await disconnectGitHub(adminClient, user.id).catch((cause) => console.error("withdrawUser: GitHub disconnect failed", cause));
 
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id);
   if (deleteError) return { error: { code: deleteError.code ?? null, message: deleteError.message } };
