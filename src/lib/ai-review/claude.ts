@@ -21,14 +21,17 @@ function content({ user, images = [], documents = [] }: Prompt): Anthropic.Conte
 /** The current lightweight Claude model, unless AI_REVIEW_MODEL names another. */
 export const CLAUDE_MODEL = process.env.AI_REVIEW_MODEL ?? "claude-haiku-5-5";
 
-/** The Claude adapter for AI 검토, or null when this server has no API key. */
-export function claudeReviewModel(onUsage?: (usage: TokenUsage) => void): ReviewModel | null {
+/** The current mid-tier Claude model for the AI 강점·약점 요약, unless AI_SUMMARY_MODEL names another. */
+export const CLAUDE_SUMMARY_MODEL = process.env.AI_SUMMARY_MODEL ?? "claude-sonnet-5-5";
+
+/** The Claude adapter for AI 검토 (calling `name`), or null when this server has no API key. */
+export function claudeReviewModel(onUsage?: (usage: TokenUsage) => void, name = CLAUDE_MODEL): ReviewModel | null {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   const client = new Anthropic();
   return {
     async countTokens(prompt) {
       const { input_tokens } = await client.messages.countTokens({
-        model: CLAUDE_MODEL,
+        model: name,
         system: prompt.system,
         messages: [{ role: "user", content: content(prompt) }],
       });
@@ -36,7 +39,7 @@ export function claudeReviewModel(onUsage?: (usage: TokenUsage) => void): Review
     },
     async generate(prompt, schema) {
       const response = await client.messages.parse({
-        model: CLAUDE_MODEL,
+        model: name,
         max_tokens: 16000,
         system: prompt.system,
         messages: [{ role: "user", content: content(prompt) }],

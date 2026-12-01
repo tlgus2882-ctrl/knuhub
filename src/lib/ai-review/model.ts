@@ -1,5 +1,5 @@
 import "server-only";
-import { CLAUDE_MODEL, claudeReviewModel } from "./claude";
+import { CLAUDE_MODEL, CLAUDE_SUMMARY_MODEL, claudeReviewModel } from "./claude";
 import { GEMINI_MODEL, geminiReviewModel } from "./gemini";
 import type { ReviewModel, TokenUsage } from "./review";
 
@@ -10,6 +10,14 @@ import type { ReviewModel, TokenUsage } from "./review";
  */
 export function reviewModel(onUsage?: (usage: TokenUsage) => void): ReviewModel | null {
   return claudeReviewModel(onUsage) ?? geminiReviewModel(onUsage);
+}
+
+/**
+ * The model the AI 강점·약점 요약 uses: a mid-tier Claude model (it weighs several opinions, so it gets
+ * more than the lightweight 검토 model), or the Gemini development model like reviewModel.
+ */
+export function summaryModel(): ReviewModel | null {
+  return claudeReviewModel(undefined, CLAUDE_SUMMARY_MODEL) ?? geminiReviewModel();
 }
 
 /** The model name AI 검토 calls, for reports. */
