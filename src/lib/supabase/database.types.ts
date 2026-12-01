@@ -507,6 +507,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification": {
+                  Row: {
+                    "appeal_assignment_id": string | null,"created_at": string,"id": string,"kind": string,"post_id": string | null,"read_at": string | null,"recipient_id": string,"review_id": string | null,"submission_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appeal_assignment_id"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"post_id"?: string | null,"read_at"?: string | null,"recipient_id": string,"review_id"?: string | null,"submission_id"?: string | null
+                  }
+                  Update: {
+                    "appeal_assignment_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"post_id"?: string | null,"read_at"?: string | null,"recipient_id"?: string,"review_id"?: string | null,"submission_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_appeal_assignment_id_recipient_id_fkey"
+      columns: ["appeal_assignment_id", "recipient_id"]
+isOneToOne: false
+      referencedRelation: "grade_appeal"
+      referencedColumns: ["assignment_id", "student_id"]
+    },{
+      foreignKeyName: "notification_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "post"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "profile"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_review_id_fkey"
+      columns: ["review_id"]
+isOneToOne: false
+      referencedRelation: "review"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_submission_id_fkey"
+      columns: ["submission_id"]
+isOneToOne: false
+      referencedRelation: "submission"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"post": {
                   Row: {
                     "author_id": string,"body": string,"category": Database["public"]['Enums']["post_category"] | null,"course_id": string | null,"created_at": string,"id": string,"is_notice": boolean,"title": string,"updated_at": string
@@ -1307,6 +1351,11 @@ isOneToOne: false
 "unverified_users_to_purge":
 { Args: { "max_age": string }; Returns: {
               "created_at": string,"email": string,"id": string
+            }[]
+                           },
+"upcoming_deadlines":
+{ Args: { "within"?: string }; Returns: {
+              "assignment_id": string,"course_id": string,"course_name": string,"due_at": string,"title": string
             }[]
                            },
 "update_my_profile":

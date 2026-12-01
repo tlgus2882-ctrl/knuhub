@@ -5,7 +5,7 @@ import { isIdleExpired, LAST_ACTIVE_COOKIE, SESSION_IDLE_SECONDS } from "@/lib/a
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 
 /** Pages that make no sense signed out; visitors without a session go to /login. */
-const SIGNED_IN_ONLY = ["/courses", "/profile", "/search", "/users", "/admin", "/board"];
+const SIGNED_IN_ONLY = ["/courses", "/profile", "/search", "/users", "/admin", "/board", "/notifications"];
 
 // Refreshes the auth session cookie on every request so Server Components
 // always see a valid session, and sends signed-out visitors of SIGNED_IN_ONLY
