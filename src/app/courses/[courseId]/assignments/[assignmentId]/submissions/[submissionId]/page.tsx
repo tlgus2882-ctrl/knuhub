@@ -22,6 +22,7 @@ import { isPdf } from "@/lib/submissions/pdf";
 import { PdfView } from "./pdf-view";
 import { Reviews } from "./reviews";
 import { WebRun } from "./web-run";
+import { PythonRun } from "./python-run";
 import { ReviewSummary } from "./review-summary";
 
 type Route = "/courses/[courseId]/assignments/[assignmentId]/submissions/[submissionId]";
@@ -38,13 +39,14 @@ export default function SubmissionPage({ params, searchParams }: PageProps<Route
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-16">
       <Suspense fallback={<p className="text-sm text-muted-foreground">불러오는 중…</p>}>
-        {Promise.all([params, searchParams]).then(([p, { file, history, view, page, run }]) => (
+        {Promise.all([params, searchParams]).then(([p, { file, history, view, page, run, py }]) => (
           <SubmissionView
             {...p}
             file={typeof file === "string" ? file : undefined}
             historyId={typeof history === "string" ? history : undefined}
             source={view === "source"}
             run={typeof run === "string" ? run : undefined}
+            py={typeof py === "string" ? py : undefined}
             page={typeof page === "string" && Number(page) >= 1 ? Math.floor(Number(page)) : undefined}
           />
         ))}
@@ -62,7 +64,8 @@ async function SubmissionView({
   source,
   page,
   run,
-}: Params & { file?: string; historyId?: string; source: boolean; page?: number; run?: string }) {
+  py,
+}: Params & { file?: string; historyId?: string; source: boolean; page?: number; run?: string; py?: string }) {
   const supabase = await createServerSupabase();
   // RLS returns the 제출물 only to those who may see it (docs/adr/0002).
   const { data: submission } = await supabase
@@ -145,6 +148,13 @@ async function SubmissionView({
         supabase={supabase}
         files={files}
         run={run}
+        keep={{ history: viewed?.id, file: selected?.path }}
+        closeHref={submissionHref(courseId, assignmentId, submissionId, selected?.path, viewed?.id)}
+      />
+      <PythonRun
+        supabase={supabase}
+        files={files}
+        entry={py}
         keep={{ history: viewed?.id, file: selected?.path }}
         closeHref={submissionHref(courseId, assignmentId, submissionId, selected?.path, viewed?.id)}
       />
