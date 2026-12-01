@@ -8,8 +8,10 @@ import { SUBMISSION_BUCKET } from "@/lib/submissions/storage";
 import type { Tables } from "@/lib/supabase/database.types";
 import { createServerSupabase, type ServerSupabase } from "@/lib/supabase/server";
 import { formatKst } from "@/lib/time";
+import { toReviewAuthorRole } from "@/lib/reviews/author-role";
 import { submissionCompareHref, submissionFileHrefs, submissionHref } from "../submission-href";
 import { AuthorCard } from "@/components/author-card";
+import { CodeView } from "./code-view";
 import { FileTree } from "./file-tree";
 import { FirstCheckOpinions } from "./first-check-opinions";
 import { Likes } from "@/app/likes/likes";
@@ -130,7 +132,7 @@ async function SubmissionView({
         )}
         {viewed && (
           <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm">
-            이전 제출물을 보고 있어요. 리뷰는 지금 제출물에 남아요.
+            이전 제출물을 보고 있어요. 줄 번호를 눌러 남긴 줄 리뷰는 이 버전에, 아래 리뷰는 제출물 전체에 남아요.
           </p>
         )}
       </div>
@@ -150,6 +152,7 @@ async function SubmissionView({
               <FileContent
                 supabase={supabase}
                 file={selected}
+                version={{ submissionId, submittedAt: viewed?.submitted_at ?? submission.submitted_at }}
                 source={source}
                 page={page}
                 hrefFor={(asSource) => submissionHref(courseId, assignmentId, submissionId, selected.path, viewed?.id, asSource)}
@@ -162,7 +165,11 @@ async function SubmissionView({
         </div>
       </div>
 
-      <Reviews submissionId={submissionId} />
+      <Reviews
+        courseId={courseId}
+        assignmentId={assignmentId}
+        submission={{ id: submissionId, submitted_at: submission.submitted_at, submission_history: history }}
+      />
     </>
   );
 }
@@ -176,6 +183,8 @@ const NO_PREVIEW = {
 type FileContentProps = {
   supabase: ServerSupabase;
   file: ViewedFile;
+  /** The version the file belongs to, for its 줄 리뷰. */
+  version: { submissionId: string; submittedAt: string };
   /** A notebook as its JSON (line numbers, for AI 검토 evidence) instead of as cells. */
   source: boolean;
   /** The page a PDF opens at (AI 검토 evidence). */
@@ -184,7 +193,7 @@ type FileContentProps = {
   hrefFor: (source: boolean) => string;
 };
 
-async function FileContent({ supabase, file, source, page, hrefFor }: FileContentProps) {
+async function FileContent({ supabase, file, version, source, page, hrefFor }: FileContentProps) {
   const storage = supabase.storage.from(SUBMISSION_BUCKET);
   const { data: signed } = await storage.createSignedUrl(file.storage_path, DOWNLOAD_LINK_SECONDS);
   const download = signed && downloadUrl(signed.signedUrl, file.path.split("/").pop()!);
@@ -236,10 +245,34 @@ async function FileContent({ supabase, file, source, page, hrefFor }: FileConten
       ) : notebook ? (
         <NotebookView notebook={notebook} />
       ) : html ? (
-        <div className="code-view" dangerouslySetInnerHTML={{ __html: html }} />
+        <CodeView
+          html={html}
+          submissionId={version.submissionId}
+          versionSubmittedAt={version.submittedAt}
+          path={file.path}
+          reviews={await lineReviews(supabase, version, file.path)}
+        />
       ) : (
         noPreview && <p className="rounded-lg border p-6 text-sm text-muted-foreground">{NO_PREVIEW[noPreview]}</p>
       )}
     </section>
   );
+}
+
+/** The 줄 리뷰 on one file of one version (RLS shows them to whoever may see the 제출물). */
+async function lineReviews(supabase: ServerSupabase, version: FileContentProps["version"], path: string) {
+  const { data } = await supabase
+    .from("review")
+    .select("id, body, start_line, end_line, author_role, profile(name)")
+    .eq("submission_id", version.submissionId)
+    .eq("version_submitted_at", version.submittedAt)
+    .eq("path", path)
+    .order("created_at");
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    body: r.body,
+    authorName: r.profile?.name ?? "알 수 없음",
+    authorRole: toReviewAuthorRole(r.author_role),
+    range: { start: r.start_line!, end: r.end_line! },
+  }));
 }
