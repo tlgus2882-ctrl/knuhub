@@ -100,7 +100,7 @@ async function RunningPage({ supabase, files, entry }: { supabase: ServerSupabas
 }
 
 /** The files, in order, that fit into `budget` bytes together (one that does not fit is skipped). */
-function withinBudget<F extends { size: number }>(files: F[], budget: number): F[] {
+export function withinBudget<F extends { size: number }>(files: F[], budget: number): F[] {
   const picked: F[] = [];
   let left = budget;
   for (const file of files) {
