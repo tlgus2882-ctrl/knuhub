@@ -71,10 +71,12 @@ async function UserProfile({ userId }: { userId: string }) {
 // The same submission RLS as everywhere (공개 범위 and 마감일), so only what the viewer may see is listed.
 async function VisibleSubmissions({ studentId }: { studentId: string }) {
   const supabase = await createServerSupabase();
+  // Their own 제출물 and their teams' (팀 과제); RLS then keeps only what the viewer may see.
+  const { data: ids } = await supabase.rpc("member_submission_ids", { target_user: studentId });
   const { data: submissions } = await supabase
     .from("submission")
-    .select("id, submitted_at, assignment(id, title, course_id, course(name)), recommendation(submission_id)")
-    .eq("student_id", studentId)
+    .select("id, submitted_at, team_no, assignment(id, title, course_id, course(name)), recommendation(submission_id)")
+    .in("id", ids ?? [])
     .order("submitted_at", { ascending: false });
 
   return (
@@ -93,6 +95,7 @@ async function VisibleSubmissions({ studentId }: { studentId: string }) {
                 >
                   <span className="flex flex-wrap items-center gap-2 font-medium">
                     {s.assignment.title}
+                    {s.team_no && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{s.team_no}팀</span>}
                     {s.recommendation && <RecommendedBadge />}
                   </span>
                   <span className="text-xs text-muted-foreground">

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { reviewModel } from "@/lib/ai-review/model";
 import { reviewSubmission } from "@/lib/ai-review/review";
+import { mySubmissionId, NO_SUBMISSION } from "@/lib/submissions/my-submission";
 import { readReviewFiles } from "@/lib/submissions/read-review-files";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase, type ServerSupabase } from "@/lib/supabase/server";
@@ -38,7 +39,7 @@ export async function runSelfCheck(assignmentId: string): Promise<{ error: strin
     return { error: START_ERRORS[error.code] ?? UNKNOWN_ERROR };
   }
 
-  const whyNotSaved = await reviewAndSave(supabase, assignmentId, user.id).catch((cause) => {
+  const whyNotSaved = await reviewAndSave(supabase, assignmentId).catch((cause) => {
     console.error("runSelfCheck failed", cause);
     return NOT_SAVED_ERRORS.failed;
   });
@@ -55,9 +56,10 @@ export async function runSelfCheck(assignmentId: string): Promise<{ error: strin
 }
 
 /** Returns why nothing was saved, or null once the result is saved. */
-async function reviewAndSave(supabase: ServerSupabase, assignmentId: string, studentId: string): Promise<string | null> {
+async function reviewAndSave(supabase: ServerSupabase, assignmentId: string): Promise<string | null> {
   // One query each, so the 채점 항목 match their version and the files match their 제출 시각.
-  const [{ data: assignment }, { data: submission }, { data: author }] = await Promise.all([
+  const submissionId = await mySubmissionId(supabase, assignmentId);
+  const [{ data: assignment }, { data: submission }, { data: authors }] = await Promise.all([
     supabase
       .from("assignment")
       .select("criteria_version, grading_criterion(name, points, description, position)")
@@ -67,10 +69,10 @@ async function reviewAndSave(supabase: ServerSupabase, assignmentId: string, stu
     supabase
       .from("submission")
       .select("id, submitted_at, submission_file(path, storage_path, kind)")
-      .eq("assignment_id", assignmentId)
-      .eq("student_id", studentId)
+      .eq("id", submissionId ?? NO_SUBMISSION)
       .single(),
-    supabase.from("profile").select("name, student_number").eq("id", studentId).single(),
+    // The author, or every member of a 팀 과제's team: all their names and 학번 are masked.
+    supabase.rpc("submission_team", { target_submission: submissionId ?? NO_SUBMISSION }),
   ]);
   if (!assignment || !submission) return NOT_SAVED_ERRORS.failed;
 
@@ -82,7 +84,7 @@ async function reviewAndSave(supabase: ServerSupabase, assignmentId: string, stu
   if (!files.length) return NOT_SAVED_ERRORS.noFiles;
 
   const criteria = assignment.grading_criterion.map(({ name, points, description }) => ({ name, points, description }));
-  const redact = [author?.name, author?.student_number].filter((s): s is string => Boolean(s));
+  const redact = (authors ?? []).flatMap((a) => [a.name, a.student_number]).filter((s): s is string => Boolean(s));
   const review = await reviewSubmission(model, criteria, files, { redact });
   if (review.kind === "too_large") return NOT_SAVED_ERRORS.tooLarge;
   if (review.kind === "failed") return NOT_SAVED_ERRORS.failed;

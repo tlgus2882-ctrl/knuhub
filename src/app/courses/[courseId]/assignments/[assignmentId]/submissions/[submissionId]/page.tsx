@@ -11,6 +11,7 @@ import { formatKst } from "@/lib/time";
 import { toReviewAuthorRole } from "@/lib/reviews/author-role";
 import { submissionCompareHref, submissionFileHrefs, submissionHref } from "../submission-href";
 import { AuthorCard } from "@/components/author-card";
+import { TeamAuthorCards } from "@/components/team-author-cards";
 import { CodeView } from "./code-view";
 import { FileTree } from "./file-tree";
 import { FirstCheckOpinions } from "./first-check-opinions";
@@ -71,7 +72,7 @@ async function SubmissionView({
   const { data: submission } = await supabase
     .from("submission")
     .select(
-      "submitted_at, student_id, profile(name, student_number), assignment!inner(title, course_id), submission_file(path, size, storage_path, kind), submission_history(id, submitted_at, submission_history_file(path, size, storage_path, kind))",
+      "submitted_at, student_id, team_no, profile(name, student_number), assignment!inner(title, course_id), submission_file(path, size, storage_path, kind), submission_history(id, submitted_at, profile(name), submission_history_file(path, size, storage_path, kind))",
     )
     .eq("id", submissionId)
     .eq("assignment_id", assignmentId)
@@ -104,13 +105,19 @@ async function SubmissionView({
     <>
       {backLink}
       <div className="flex flex-col gap-2">
-        <AuthorCard
-          authorId={submission.student_id}
-          name={submission.profile?.name ?? "알 수 없음"}
-          studentNumber={submission.profile?.student_number ?? null}
-        />
+        {submission.team_no ? (
+          <TeamAuthorCards submissionId={submissionId} teamNo={submission.team_no} />
+        ) : (
+          <AuthorCard
+            authorId={submission.student_id}
+            name={submission.profile?.name ?? "알 수 없음"}
+            studentNumber={submission.profile?.student_number ?? null}
+          />
+        )}
         <p className="text-sm text-muted-foreground">
-          제출 {formatKst(viewed?.submitted_at ?? submission.submitted_at)} · 파일 {files.length}개
+          제출 {formatKst(viewed?.submitted_at ?? submission.submitted_at)}
+          {/* In a 팀 과제, who submitted this version. */}
+          {submission.team_no ? ` · ${(viewed ? viewed.profile?.name : submission.profile?.name) ?? "탈퇴한 팀원"}님이 냄` : ""} · 파일 {files.length}개
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Likes target={{ submissionId }} />

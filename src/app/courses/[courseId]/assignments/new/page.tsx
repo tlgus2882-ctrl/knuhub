@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { publishedTeamDraws } from "@/lib/assignments/team-draws";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { defaultDueInput } from "@/lib/time";
 import { AssignmentForm } from "../assignment-form";
 
@@ -25,5 +27,6 @@ export default function NewAssignmentPage({ params }: PageProps<"/courses/[cours
 // The default 마감 (a week from today) depends on when the page is opened, so it renders per request.
 async function NewAssignmentForm({ courseId }: { courseId: string }) {
   await connection();
-  return <AssignmentForm courseId={courseId} defaultDue={defaultDueInput(new Date())} />;
+  const teamDraws = await publishedTeamDraws(await createServerSupabase(), courseId);
+  return <AssignmentForm courseId={courseId} teamDraws={teamDraws} defaultDue={defaultDueInput(new Date())} />;
 }

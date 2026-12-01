@@ -34,7 +34,7 @@ async function AssignmentDetail({ courseId, assignmentId }: { courseId: string; 
   const supabase = await createServerSupabase();
   const { data: assignment } = await supabase
     .from("assignment")
-    .select("id, title, description, due_at, late_due_at, closes_at, visibility, published, graded_at, course(name)")
+    .select("id, title, description, due_at, late_due_at, closes_at, visibility, published, graded_at, team_draw_post_id, course(name), team_draw(post(title))")
     .eq("id", assignmentId)
     .eq("course_id", courseId)
     .maybeSingle();
@@ -52,6 +52,9 @@ async function AssignmentDetail({ courseId, assignmentId }: { courseId: string; 
   const { data: canSubmit } = enrolled
     ? await supabase.rpc("can_submit", { target_assignment: assignmentId })
     : { data: false };
+  // A 팀 과제: the team I am in now, read from the team draw each time.
+  const teamAssignment = Boolean(assignment.team_draw_post_id);
+  const { data: myTeamNo } = enrolled && teamAssignment ? await supabase.rpc("my_team_no", { target_assignment: assignmentId }) : { data: null };
   await connection();
   const now = new Date();
   const pastDue = now >= new Date(assignment.due_at);
@@ -113,6 +116,17 @@ async function AssignmentDetail({ courseId, assignmentId }: { courseId: string; 
               </dd>
             </>
           )}
+          {assignment.team_draw_post_id && (
+            <>
+              <dt className="text-muted-foreground">팀 과제</dt>
+              <dd>
+                <Link href={`/board/${assignment.team_draw_post_id}`} className="text-primary underline">
+                  {assignment.team_draw?.post?.title ?? "팀 추첨"}
+                </Link>{" "}
+                <span className="text-muted-foreground">· 이 팀 추첨의 팀마다 제출물이 하나예요.</span>
+              </dd>
+            </>
+          )}
           <dt className="text-muted-foreground">공개 범위</dt>
           <dd>
             {VISIBILITY_LABEL[assignment.visibility]}{" "}
@@ -152,13 +166,13 @@ async function AssignmentDetail({ courseId, assignmentId }: { courseId: string; 
 
       {/* 내 제출물 · 셀프 점검 · 점수 이의신청 · 1차 검사 as a 2x2 grid (one column on phones). */}
       <div className="grid items-start gap-4 md:grid-cols-2">
-        {enrolled && user && <MySubmission courseId={courseId} assignmentId={assignmentId} studentId={user.id} open={Boolean(canSubmit)} dueAt={assignment.due_at} lateDueAt={assignment.late_due_at} pastDue={pastDue} />}
-        {enrolled && user && <SelfCheck courseId={courseId} assignmentId={assignmentId} studentId={user.id} open={Boolean(canSubmit)} />}
+        {enrolled && user && <MySubmission courseId={courseId} assignmentId={assignmentId} studentId={user.id} open={Boolean(canSubmit)} dueAt={assignment.due_at} lateDueAt={assignment.late_due_at} pastDue={pastDue} team={teamAssignment ? { no: myTeamNo ?? null } : undefined} />}
+        {enrolled && user && <SelfCheck courseId={courseId} assignmentId={assignmentId} open={Boolean(canSubmit)} />}
         {enrolled && user && <MyAppeal assignmentId={assignmentId} studentId={user.id} />}
         {canEdit && <GradeAppeals assignmentId={assignmentId} />}
         {canEdit && <FirstCheckAndGrading assignmentId={assignmentId} pastDue={pastDue} grading={grading} />}
       </div>
-      {canEdit && <SubmissionStatus courseId={courseId} assignmentId={assignmentId} dueAt={assignment.due_at} />}
+      {canEdit && <SubmissionStatus courseId={courseId} assignmentId={assignmentId} dueAt={assignment.due_at} team={teamAssignment} />}
 
       <SubmissionList courseId={courseId} assignmentId={assignmentId} dueAt={assignment.due_at} viewerId={enrolled ? user?.id : undefined} />
     </>

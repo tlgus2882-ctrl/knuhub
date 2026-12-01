@@ -219,14 +219,14 @@ isOneToOne: false
                   ]
                 },"assignment": {
                   Row: {
-                    "closes_at": string | null,"course_id": string,"created_at": string,"created_by": string | null,"criteria_version": number,"description": string,"due_at": string,"graded_at": string | null,"id": string,"late_due_at": string | null,"published": boolean,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                    "closes_at": string | null,"course_id": string,"created_at": string,"created_by": string | null,"criteria_version": number,"description": string,"due_at": string,"graded_at": string | null,"id": string,"late_due_at": string | null,"published": boolean,"team_draw_post_id": string | null,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "closes_at"?: never,"course_id": string,"created_at"?: string,"created_by"?: string | null,"criteria_version"?: number,"description"?: string,"due_at": string,"graded_at"?: string | null,"id"?: string,"late_due_at"?: string | null,"published"?: boolean,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "closes_at"?: never,"course_id": string,"created_at"?: string,"created_by"?: string | null,"criteria_version"?: number,"description"?: string,"due_at": string,"graded_at"?: string | null,"id"?: string,"late_due_at"?: string | null,"published"?: boolean,"team_draw_post_id"?: string | null,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "closes_at"?: never,"course_id"?: string,"created_at"?: string,"created_by"?: string | null,"criteria_version"?: number,"description"?: string,"due_at"?: string,"graded_at"?: string | null,"id"?: string,"late_due_at"?: string | null,"published"?: boolean,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "closes_at"?: never,"course_id"?: string,"created_at"?: string,"created_by"?: string | null,"criteria_version"?: number,"description"?: string,"due_at"?: string,"graded_at"?: string | null,"id"?: string,"late_due_at"?: string | null,"published"?: boolean,"team_draw_post_id"?: string | null,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
@@ -241,6 +241,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profile"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assignment_team_draw_post_id_fkey"
+      columns: ["team_draw_post_id"]
+isOneToOne: false
+      referencedRelation: "team_draw"
+      referencedColumns: ["post_id"]
     }
                   ]
                 },"assignment_file": {
@@ -835,14 +841,14 @@ isOneToOne: false
                   ]
                 },"self_check_usage": {
                   Row: {
-                    "assignment_id": string,"student_id": string,"used": number
+                    "assignment_id": string,"student_id": string | null,"team_no": number | null,"used": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignment_id": string,"student_id": string,"used"?: number
+                    "assignment_id": string,"student_id"?: string | null,"team_no"?: number | null,"used"?: number
                   }
                   Update: {
-                    "assignment_id"?: string,"student_id"?: string,"used"?: number
+                    "assignment_id"?: string,"student_id"?: string | null,"team_no"?: number | null,"used"?: number
                   }
                   Relationships: [
                     {
@@ -861,14 +867,14 @@ isOneToOne: false
                   ]
                 },"submission": {
                   Row: {
-                    "assignment_id": string,"id": string,"student_id": string,"submitted_at": string
+                    "assignment_id": string,"id": string,"student_id": string,"submitted_at": string,"team_no": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignment_id": string,"id"?: string,"student_id": string,"submitted_at"?: string
+                    "assignment_id": string,"id"?: string,"student_id": string,"submitted_at"?: string,"team_no"?: number | null
                   }
                   Update: {
-                    "assignment_id"?: string,"id"?: string,"student_id"?: string,"submitted_at"?: string
+                    "assignment_id"?: string,"id"?: string,"student_id"?: string,"submitted_at"?: string,"team_no"?: number | null
                   }
                   Relationships: [
                     {
@@ -907,14 +913,14 @@ isOneToOne: false
                   ]
                 },"submission_history": {
                   Row: {
-                    "id": string,"submission_id": string,"submitted_at": string
+                    "id": string,"submission_id": string,"submitted_at": string,"submitted_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"submission_id": string,"submitted_at": string
+                    "id"?: string,"submission_id": string,"submitted_at": string,"submitted_by"?: string | null
                   }
                   Update: {
-                    "id"?: string,"submission_id"?: string,"submitted_at"?: string
+                    "id"?: string,"submission_id"?: string,"submitted_at"?: string,"submitted_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -922,6 +928,12 @@ isOneToOne: false
       columns: ["submission_id"]
 isOneToOne: false
       referencedRelation: "submission"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submission_history_submitted_by_fkey"
+      columns: ["submitted_by"]
+isOneToOne: false
+      referencedRelation: "profile"
       referencedColumns: ["id"]
     }
                   ]
@@ -1225,6 +1237,9 @@ isOneToOne: false
 "is_reported_chat_message":
 { Args: { "target_message": string }; Returns: boolean
                            },
+"is_submission_author":
+{ Args: { "target_submission": string }; Returns: boolean
+                           },
 "is_submission_author_or_staff":
 { Args: { "target_submission": string }; Returns: boolean
                            },
@@ -1249,6 +1264,9 @@ isOneToOne: false
 "login_email_for_student_number":
 { Args: { "candidate": string }; Returns: string
                            },
+"member_submission_ids":
+{ Args: { "target_user": string }; Returns: string[]
+                           },
 "my_course_role":
 { Args: { "target_course": string }; Returns: string
                            },
@@ -1257,6 +1275,12 @@ isOneToOne: false
                            },
 "my_profile_folder_usage":
 { Args: Record<PropertyKey, never>; Returns: Record<string, unknown>
+                           },
+"my_submission":
+{ Args: { "target_assignment": string }; Returns: string
+                           },
+"my_team_no":
+{ Args: { "target_assignment": string }; Returns: number
                            },
 "new_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1332,9 +1356,17 @@ isOneToOne: false
 "student_number_taken":
 { Args: { "candidate": string }; Returns: boolean
                            },
+"submission_member_ids":
+{ Args: { "target_submission": string }; Returns: string[]
+                           },
 "submission_status":
 { Args: { "target_assignment": string }; Returns: {
               "name": string,"student_id": string,"student_number": string,"submission_id": string,"submitted_at": string
+            }[]
+                           },
+"submission_team":
+{ Args: { "target_submission": string }; Returns: {
+              "name": string,"student_number": string,"user_id": string
             }[]
                            },
 "submit_files":
@@ -1346,6 +1378,11 @@ isOneToOne: false
 "team_draw_people":
 { Args: { "target_post": string }; Returns: {
               "answers": Json,"key": string
+            }[]
+                           },
+"team_submission_status":
+{ Args: { "target_assignment": string }; Returns: {
+              "members": Json,"submission_id": string,"submitted_at": string,"team_no": number
             }[]
                            },
 "unverified_users_to_purge":

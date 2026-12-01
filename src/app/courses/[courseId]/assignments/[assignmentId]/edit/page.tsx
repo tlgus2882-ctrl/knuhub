@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { publishedTeamDraws } from "@/lib/assignments/team-draws";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { toKstInputValue } from "@/lib/time";
 import { AssignmentForm } from "../../assignment-form";
@@ -23,7 +24,7 @@ async function EditAssignment({ courseId, assignmentId }: { courseId: string; as
   const supabase = await createServerSupabase();
   const { data: assignment } = await supabase
     .from("assignment")
-    .select("id, title, description, due_at, late_due_at, visibility, published")
+    .select("id, title, description, due_at, late_due_at, visibility, published, team_draw_post_id, submission(count)")
     .eq("id", assignmentId)
     .eq("course_id", courseId)
     .maybeSingle();
@@ -42,6 +43,8 @@ async function EditAssignment({ courseId, assignmentId }: { courseId: string; as
     );
   }
 
+  const teamDraws = await publishedTeamDraws(supabase, courseId);
+
   return (
     <>
       <Link href={`/courses/${courseId}/assignments/${assignmentId}`} className="text-sm text-muted-foreground underline hover:text-primary">
@@ -50,6 +53,7 @@ async function EditAssignment({ courseId, assignmentId }: { courseId: string; as
       <h1 className="text-2xl font-semibold tracking-tight">과제 고치기</h1>
       <AssignmentForm
         courseId={courseId}
+        teamDraws={teamDraws}
         assignment={{
           id: assignment.id,
           title: assignment.title,
@@ -58,6 +62,9 @@ async function EditAssignment({ courseId, assignmentId }: { courseId: string; as
           lateInput: assignment.late_due_at && toKstInputValue(assignment.late_due_at),
           visibility: assignment.visibility,
           published: assignment.published,
+          teamDrawPostId: assignment.team_draw_post_id,
+          // Staff see every 제출물 of their 과목, so the count is complete.
+          teamLocked: (assignment.submission[0]?.count ?? 0) > 0,
         }}
       />
     </>
