@@ -21,6 +21,7 @@ import { NotebookView } from "./notebook-view";
 import { isPdf } from "@/lib/submissions/pdf";
 import { PdfView } from "./pdf-view";
 import { Reviews } from "./reviews";
+import { WebRun } from "./web-run";
 import { ReviewSummary } from "./review-summary";
 
 type Route = "/courses/[courseId]/assignments/[assignmentId]/submissions/[submissionId]";
@@ -37,12 +38,13 @@ export default function SubmissionPage({ params, searchParams }: PageProps<Route
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-16">
       <Suspense fallback={<p className="text-sm text-muted-foreground">불러오는 중…</p>}>
-        {Promise.all([params, searchParams]).then(([p, { file, history, view, page }]) => (
+        {Promise.all([params, searchParams]).then(([p, { file, history, view, page, run }]) => (
           <SubmissionView
             {...p}
             file={typeof file === "string" ? file : undefined}
             historyId={typeof history === "string" ? history : undefined}
             source={view === "source"}
+            run={typeof run === "string" ? run : undefined}
             page={typeof page === "string" && Number(page) >= 1 ? Math.floor(Number(page)) : undefined}
           />
         ))}
@@ -59,7 +61,8 @@ async function SubmissionView({
   historyId,
   source,
   page,
-}: Params & { file?: string; historyId?: string; source: boolean; page?: number }) {
+  run,
+}: Params & { file?: string; historyId?: string; source: boolean; page?: number; run?: string }) {
   const supabase = await createServerSupabase();
   // RLS returns the 제출물 only to those who may see it (docs/adr/0002).
   const { data: submission } = await supabase
@@ -137,6 +140,14 @@ async function SubmissionView({
           </p>
         )}
       </div>
+
+      <WebRun
+        supabase={supabase}
+        files={files}
+        run={run}
+        keep={{ history: viewed?.id, file: selected?.path }}
+        closeHref={submissionHref(courseId, assignmentId, submissionId, selected?.path, viewed?.id)}
+      />
 
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
         <nav aria-label="파일 트리" className="max-h-[70vh] overflow-y-auto rounded-xl border p-2">
