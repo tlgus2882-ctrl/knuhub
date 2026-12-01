@@ -1,6 +1,7 @@
 "use server";
 
 import { FIRST_CHECK_TOKEN_LIMIT, isSuspicious, reviewSubmission, type ReviewModel } from "@/lib/ai-review/review";
+import { AI_CONSENT_REQUIRED, hasAiConsent } from "@/lib/ai-review/consent";
 import { reviewModel } from "@/lib/ai-review/model";
 import { readReviewFiles } from "@/lib/submissions/read-review-files";
 import { createAdminSupabase, type AdminSupabase } from "@/lib/supabase/admin";
@@ -27,6 +28,7 @@ const PER_CALL = 2;
 /** 전체 검사: queues every 제출물 without an up-to-date result. */
 export async function requestFirstCheck(assignmentId: string): Promise<FirstCheckProgress> {
   const supabase = await createServerSupabase();
+  if (!(await hasAiConsent(supabase))) return progress(supabase, assignmentId, AI_CONSENT_REQUIRED);
   const { error } = await supabase.rpc("request_first_check", { target_assignment: assignmentId });
   if (error) return rpcFailed("request_first_check", error);
   return progress(supabase, assignmentId, null);
@@ -38,6 +40,7 @@ export async function requestFirstCheck(assignmentId: string): Promise<FirstChec
  */
 export async function advanceFirstCheck(assignmentId: string): Promise<FirstCheckProgress> {
   const supabase = await createServerSupabase();
+  if (!(await hasAiConsent(supabase))) return progress(supabase, assignmentId, AI_CONSENT_REQUIRED);
   const model = reviewModel();
   if (!model) return progress(supabase, assignmentId, STOPPED_ERRORS.notConfigured);
   const { data: claimed, error } = await supabase.rpc("claim_first_check", { target_assignment: assignmentId, max_count: PER_CALL });

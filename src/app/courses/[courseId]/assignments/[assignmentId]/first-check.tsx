@@ -1,3 +1,5 @@
+import { AiConsentNotice } from "@/components/ai-consent-notice";
+import { hasAiConsent } from "@/lib/ai-review/consent";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { FirstCheckPanel } from "./first-check-panel";
 import { formatKst } from "@/lib/time";
@@ -23,6 +25,7 @@ export async function FirstCheckAndGrading({ assignmentId, pastDue, grading }: P
     supabase.from("assignment").select("criteria_version").eq("id", assignmentId).single(),
   ]);
   const { total = 0, remaining = 0 } = progress?.[0] ?? {};
+  const consented = canRun ? await hasAiConsent(supabase) : true;
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border p-5">
@@ -33,7 +36,9 @@ export async function FirstCheckAndGrading({ assignmentId, pastDue, grading }: P
           표시가 붙어요. 결과는 교수님과 조교만 봐요.
         </p>
       </div>
-      {canRun ? (
+      {canRun && !consented ? (
+        <AiConsentNotice />
+      ) : canRun ? (
         <FirstCheckPanel assignmentId={assignmentId} total={total} remaining={remaining} />
       ) : (
         <p className="text-sm text-muted-foreground">

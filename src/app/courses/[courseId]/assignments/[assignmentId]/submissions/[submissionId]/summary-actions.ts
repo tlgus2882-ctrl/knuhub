@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { AI_CONSENT_REQUIRED, hasAiConsent } from "@/lib/ai-review/consent";
 import { summaryModel } from "@/lib/ai-review/model";
 import type { Criterion, Opinion } from "@/lib/ai-review/review";
 import { summarizeReviews, type SummaryFile, type SummaryReview } from "@/lib/ai-review/summary";
@@ -30,6 +31,7 @@ const ERRORS = {
  */
 export async function summarizeSubmission(submissionId: string): Promise<{ error: string | null }> {
   const supabase = await createServerSupabase();
+  if (!(await hasAiConsent(supabase))) return { error: AI_CONSENT_REQUIRED };
   const { data: state, error } = await supabase.rpc("review_summary_state", { target_submission: submissionId });
   if (error) {
     console.error("review_summary_state failed", error.message);

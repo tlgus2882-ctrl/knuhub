@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { finalLabels, summarize, type CaseRun } from "./metrics";
+import { courseCost, finalLabels, summarize, type CaseRun } from "./metrics";
+
+describe("courseCost", () => {
+  it("수강생 40명, 과제 5개 과목: 1차 검사 200건, 셀프 점검 최대 600건", () => {
+    const cost = courseCost(0.002);
+
+    expect(cost.firstCheck).toEqual({ calls: 200, usd: 0.4 });
+    expect(cost.selfCheckMax.calls).toBe(600);
+    expect(cost.totalMax.calls).toBe(800);
+    expect(cost.totalMax.usd).toBeCloseTo(1.6);
+  });
+});
 
 const usage = { input: 1000, output: 200 };
 

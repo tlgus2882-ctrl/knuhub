@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,6 +39,9 @@ export function SignupForm() {
           학번, 이름, 전화번호, 연락처 수집과 이용에 동의합니다. 학교 메일은 기본으로 다른 사용자에게 공개되며, 프로필에서 바꿀 수 있습니다. 탈퇴하면 모두 삭제됩니다.
         </Label>
       </div>
+      <Link href="/privacy" target="_blank" className="-mt-2 text-sm text-primary underline">
+        개인정보 처리 안내 보기
+      </Link>
 
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}
 

@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "archived_assignment": {
+            "ai_consent": {
+                  Row: {
+                    "agreed_at": string,"notice_version": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agreed_at"?: string,"notice_version": number,"user_id"?: string
+                  }
+                  Update: {
+                    "agreed_at"?: string,"notice_version"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_consent_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profile"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"archived_assignment": {
                   Row: {
                     "course_id": string,"created_at": string,"description": string,"due_at": string,"id": string,"title": string,"visibility": string
                   }
@@ -1231,6 +1251,15 @@ isOneToOne: false
 { Args: { "target_assignment": string }; Returns: {
               "remaining": number,"total": number
             }[]
+                           },
+"agree_to_ai_notice":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"ai_notice_version":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"has_ai_consent":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
