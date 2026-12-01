@@ -10,6 +10,9 @@ import { ReviewForm } from "./review-form";
 
 const initial: ReviewFormState = { error: null };
 
+/** Where a 줄 리뷰 points, as a link to those lines; `previous` when they are in an older version. */
+export type ReviewItemLocation = { label: string; href: string; previous: boolean };
+
 type Props = {
   review: {
     id: string;
@@ -19,6 +22,7 @@ type Props = {
     authorRole: ReviewAuthorRole | null;
     writtenAt: string;
     edited: boolean;
+    location?: ReviewItemLocation;
   };
   canEdit: boolean;
   canDelete: boolean;
@@ -29,7 +33,7 @@ export function ReviewItem({ review, canEdit, canDelete }: Props) {
   const [state, remove, removing] = useActionState(deleteReview, initial);
 
   return (
-    <li className="flex flex-col gap-2 p-4">
+    <li id={`review-${review.id}`} className="flex scroll-mt-24 flex-col gap-2 p-4 target:bg-muted/40">
       <p className="flex flex-wrap items-center gap-x-1.5 text-sm">
         <UserLink userId={review.authorId} name={review.authorName} />
         <ReviewAuthorBadge role={review.authorRole} />
@@ -38,6 +42,15 @@ export function ReviewItem({ review, canEdit, canDelete }: Props) {
           {review.edited && " (고침)"}
         </span>
       </p>
+      {review.location && (
+        <p className="flex flex-wrap items-center gap-1.5 text-xs">
+          {/* A full page load, so the viewer opens the file and scrolls to the lines. */}
+          <a href={review.location.href} className="font-mono text-primary underline">
+            {review.location.label}
+          </a>
+          {review.location.previous && <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">이전 버전</span>}
+        </p>
+      )}
       {editing ? (
         <ReviewForm review={review} onDone={() => setEditing(false)} />
       ) : (

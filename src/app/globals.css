@@ -180,6 +180,21 @@
   color: var(--shiki-dark) !important;
   background-color: var(--shiki-dark-bg) !important;
 }
+/* 줄 리뷰: line numbers pick lines; lines with a 줄 리뷰 get a mark in the gutter */
+.code-view-reviewable .line::before {
+  @apply cursor-pointer;
+}
+.code-view-reviewable .line:hover::before {
+  @apply text-primary;
+}
+.code-view .line.has-review::before {
+  @apply font-semibold text-primary;
+  box-shadow: inset -3px 0 0 var(--color-primary);
+}
+.code-view .line.is-selected,
+.dark .code-view .shiki .line.is-selected {
+  background-color: rgb(59 130 246 / 0.15) !important;
+}
 /* The line a link opened (#L12), e.g. an AI 검토 의견's evidence */
 .code-view .line:target,
 .dark .code-view .shiki .line:target {

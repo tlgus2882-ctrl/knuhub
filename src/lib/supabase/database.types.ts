@@ -725,14 +725,14 @@ isOneToOne: false
                   ]
                 },"review": {
                   Row: {
-                    "author_id": string,"body": string,"created_at": string,"id": string,"submission_id": string,"updated_at": string,"author_role": string | null,"can_delete": boolean | null,"can_edit": boolean | null
+                    "author_id": string,"body": string,"created_at": string,"end_line": number | null,"id": string,"path": string | null,"start_line": number | null,"submission_id": string,"updated_at": string,"version_submitted_at": string | null,"author_role": string | null,"can_delete": boolean | null,"can_edit": boolean | null
                   }
                   ComputedFields: "author_role" | "can_delete" | "can_edit"
                   Insert: {
-                    "author_id"?: string,"body": string,"created_at"?: string,"id"?: string,"submission_id": string,"updated_at"?: string
+                    "author_id"?: string,"body": string,"created_at"?: string,"end_line"?: number | null,"id"?: string,"path"?: string | null,"start_line"?: number | null,"submission_id": string,"updated_at"?: string,"version_submitted_at"?: string | null
                   }
                   Update: {
-                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"submission_id"?: string,"updated_at"?: string
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"end_line"?: number | null,"id"?: string,"path"?: string | null,"start_line"?: number | null,"submission_id"?: string,"updated_at"?: string,"version_submitted_at"?: string | null
                   }
                   Relationships: [
                     {
