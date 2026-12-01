@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { AI_CONSENT_REQUIRED, hasAiConsent } from "@/lib/ai-review/consent";
 import { reviewModel } from "@/lib/ai-review/model";
 import { reviewSubmission } from "@/lib/ai-review/review";
 import { mySubmissionId, NO_SUBMISSION } from "@/lib/submissions/my-submission";
@@ -33,6 +34,8 @@ export async function runSelfCheck(assignmentId: string): Promise<{ error: strin
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: START_ERRORS.KH008 };
+  // Checked before charging a use: nothing is sent without the AI 전송 동의 (#114).
+  if (!(await hasAiConsent(supabase))) return { error: AI_CONSENT_REQUIRED };
   const { error } = await supabase.rpc("start_self_check", { target_assignment: assignmentId });
   if (error) {
     console.error("start_self_check failed", error.message);

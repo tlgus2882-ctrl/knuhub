@@ -1,4 +1,6 @@
 import { mySubmissionId, NO_SUBMISSION } from "@/lib/submissions/my-submission";
+import { AiConsentNotice } from "@/components/ai-consent-notice";
+import { hasAiConsent } from "@/lib/ai-review/consent";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatKst } from "@/lib/time";
 import { AiReviewResult } from "./ai-review-result";
@@ -22,6 +24,7 @@ export async function SelfCheck({ courseId, assignmentId, open }: Props) {
     supabase.rpc("self_check_limit"),
   ]);
   const criteriaVersion = assignment?.criteria_version ?? 0;
+  const consented = await hasAiConsent(supabase);
   const max = limit ?? 0;
 
   const remaining = `남은 횟수 ${max - (usage?.used ?? 0)}/${max}`;
@@ -42,6 +45,8 @@ export async function SelfCheck({ courseId, assignmentId, open }: Props) {
         <p className="text-sm text-muted-foreground">마감이 지나서 셀프 점검을 쓸 수 없어요. ({remaining})</p>
       ) : !submission ? (
         <p className="text-sm text-muted-foreground">제출하면 셀프 점검을 쓸 수 있어요. ({remaining})</p>
+      ) : !consented ? (
+        <AiConsentNotice />
       ) : (
         <SelfCheckButton assignmentId={assignmentId} remaining={max - (usage?.used ?? 0)} limit={max} />
       )}

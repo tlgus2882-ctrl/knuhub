@@ -1,6 +1,8 @@
 import type { SummaryEvidence, SummaryItem } from "@/lib/ai-review/summary";
 import { REVIEW_AUTHOR_ROLE_LABEL, toReviewAuthorRole } from "@/lib/reviews/author-role";
 import { lineHash, lineRangeLabel } from "@/lib/reviews/line-location";
+import { AiConsentNotice } from "@/components/ai-consent-notice";
+import { hasAiConsent } from "@/lib/ai-review/consent";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatKst } from "@/lib/time";
 import { submissionHref } from "../submission-href";
@@ -23,6 +25,7 @@ export async function ReviewSummary({ courseId, assignmentId, submissionId }: Pr
     supabase.from("review").select("id, author_role").eq("submission_id", submissionId),
   ]);
   if (!state || state === "not_allowed") return null;
+  const consented = await hasAiConsent(supabase);
 
   // Evidence opens the 리뷰 in the list below, or the current version's file at its lines.
   const roleOf = new Map((reviews ?? []).map((r) => [r.id, toReviewAuthorRole(r.author_role)]));
@@ -40,12 +43,13 @@ export async function ReviewSummary({ courseId, assignmentId, submissionId }: Pr
     <section aria-label="AI 강점·약점 요약" className="flex flex-col gap-3 rounded-xl border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">AI 강점·약점 요약</h2>
-        {(state === "ready" || state === "up_to_date") && <SummaryButton submissionId={submissionId} again={Boolean(summary)} upToDate={state === "up_to_date"} />}
+        {consented && (state === "ready" || state === "up_to_date") && <SummaryButton submissionId={submissionId} again={Boolean(summary)} upToDate={state === "up_to_date"} />}
       </div>
       <p className="text-xs text-muted-foreground">
         받은 리뷰(교수 &gt; 조교 &gt; 학생 순으로 무게를 둬요)와 1차 검사 결과로 AI가 정리한 참고 의견이에요. 점수가 아니에요. 작성자와 담당 교수·조교만 봐요.
       </p>
       {WAITING[state] && !summary && <p className="text-sm text-muted-foreground">{WAITING[state]}</p>}
+      {!consented && state === "ready" && <AiConsentNotice />}
       {summary && (
         <>
           <p className="text-xs text-muted-foreground">

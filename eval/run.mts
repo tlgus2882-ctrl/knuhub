@@ -11,7 +11,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { reviewModel, reviewModelName } from "../src/lib/ai-review/model";
 import { reviewSubmission, type Criterion, type ReviewFile, type TokenUsage, type Verdict } from "../src/lib/ai-review/review";
-import { finalLabels, summarize, type CaseRun, type FinalLabels, type LabelSource, type Summary } from "./metrics";
+import { COURSE_SIZE, courseCost, finalLabels, summarize, type CaseRun, type FinalLabels, type LabelSource, type Summary } from "./metrics";
 
 const ROOT = import.meta.dirname;
 const VERDICTS: readonly Verdict[] = ["met", "not_met", "uncertain"];
@@ -172,9 +172,24 @@ function percent({ part, whole }: { part: number; whole: number }) {
 
 function report(model: string, source: Record<string, LabelSource>, left: string[], results: CaseResult[], s: Summary) {
   const price = PRICES[model];
-  const cost = price
-    ? `$${((s.perCall.input * price.input + s.perCall.output * price.output) / 1e6).toFixed(5)}`
-    : "가격 정보 없음 (무료 등급이거나 가격표에 없는 모델)";
+  const perCallUsd = price ? (s.perCall.input * price.input + s.perCall.output * price.output) / 1e6 : null;
+  const cost = perCallUsd !== null ? `$${perCallUsd.toFixed(5)}` : "가격 정보 없음 (무료 등급이거나 가격표에 없는 모델)";
+  // 시범 운영 (#114): what one 과목 would cost, from this run's tokens per call.
+  const course = perCallUsd !== null ? courseCost(perCallUsd) : null;
+  const usd = (n: number) => `$${n.toFixed(2)}`;
+  const courseSection = course
+    ? [
+        `수강생 ${COURSE_SIZE.students}명, 과제 ${COURSE_SIZE.assignments}개 기준이에요. 이번 실행의 건당 토큰으로 계산해서, 실제 과제가 사례보다 길면 더 나와요.`,
+        ``,
+        `| 항목 | 건수 | 비용 |`,
+        `|---|---|---|`,
+        `| 1차 검사 (제출물마다 한 번) | ${course.firstCheck.calls} | ${usd(course.firstCheck.usd)} |`,
+        `| 셀프 점검 (모두 ${COURSE_SIZE.selfChecksPerAssignment}번씩 쓸 때, 최대) | ${course.selfCheckMax.calls} | ${usd(course.selfCheckMax.usd)} |`,
+        `| 합계 (최대) | ${course.totalMax.calls} | ${usd(course.totalMax.usd)} |`,
+        ``,
+        `재제출 뒤 다시 하는 1차 검사와 강점·약점 요약(다른 모델)은 빠져 있어요.`,
+      ]
+    : [`가격 정보가 없는 모델이라 계산하지 않았어요.`];
   const intendedCount = Object.values(source).filter((v) => v === "intended").length;
   const verdictMark = { met: "충족", not_met: "부족", uncertain: "판단 불가" } as const;
 
@@ -199,6 +214,10 @@ function report(model: string, source: Record<string, LabelSource>, left: string
     `| 건당 토큰 (입력 / 출력) | ${s.perCall.input} / ${s.perCall.output} |`,
     `| 건당 응답 시간 | ${(s.perCall.ms / 1000).toFixed(1)}초 |`,
     `| 건당 비용 | ${cost} |`,
+    ``,
+    `## 과목 하나 예상 비용`,
+    ``,
+    ...courseSection,
     ``,
     `## 사례별`,
     ``,

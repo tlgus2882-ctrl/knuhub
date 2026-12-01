@@ -122,3 +122,22 @@ export function finalLabels(intended: Labels, byAnnotator: Record<string, Labels
   }
   return { labels, source, disagreements };
 }
+
+/** A 과목 of this size, for the per-과목 cost estimate (#114: 수강생 40명, 과제 5개). */
+export const COURSE_SIZE = { students: 40, assignments: 5, selfChecksPerAssignment: 3 };
+
+/**
+ * AI 검토 calls one 과목 makes, and what they cost at `perCallUsd`: 1차 검사 once per 제출물, and
+ * 셀프 점검 at most its limit per 제출물 (an upper bound: not everyone uses them all). Re-checks after
+ * resubmissions and the 강점·약점 요약 (another model) are not counted.
+ */
+export function courseCost(perCallUsd: number, size = COURSE_SIZE) {
+  const submissions = size.students * size.assignments;
+  const firstCheck = submissions;
+  const selfCheckMax = submissions * size.selfChecksPerAssignment;
+  return {
+    firstCheck: { calls: firstCheck, usd: firstCheck * perCallUsd },
+    selfCheckMax: { calls: selfCheckMax, usd: selfCheckMax * perCallUsd },
+    totalMax: { calls: firstCheck + selfCheckMax, usd: (firstCheck + selfCheckMax) * perCallUsd },
+  };
+}
