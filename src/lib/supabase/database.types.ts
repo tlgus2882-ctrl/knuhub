@@ -521,10 +521,10 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "notification_appeal_assignment_id_recipient_id_fkey"
-      columns: ["appeal_assignment_id", "recipient_id"]
+      columns: ["appeal_assignment_id","recipient_id"]
 isOneToOne: false
       referencedRelation: "grade_appeal"
-      referencedColumns: ["assignment_id", "student_id"]
+      referencedColumns: ["assignment_id","student_id"]
     },{
       foreignKeyName: "notification_post_id_fkey"
       columns: ["post_id"]
@@ -795,14 +795,14 @@ isOneToOne: false
                   ]
                 },"review_summary": {
                   Row: {
-                    "code_included": boolean,"created_at": string,"fingerprint": string,"strengths": Json,"submission_id": string,"weaknesses": Json
+                    "code_included": boolean,"created_at": string,"fingerprint": string,"strengths": NonNullable<Json>,"submission_id": string,"weaknesses": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "code_included": boolean,"created_at"?: string,"fingerprint": string,"strengths": Json,"submission_id": string,"weaknesses": Json
+                    "code_included": boolean,"created_at"?: string,"fingerprint": string,"strengths": NonNullable<Json>,"submission_id": string,"weaknesses": NonNullable<Json>
                   }
                   Update: {
-                    "code_included"?: boolean,"created_at"?: string,"fingerprint"?: string,"strengths"?: Json,"submission_id"?: string,"weaknesses"?: Json
+                    "code_included"?: boolean,"created_at"?: string,"fingerprint"?: string,"strengths"?: NonNullable<Json>,"submission_id"?: string,"weaknesses"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
