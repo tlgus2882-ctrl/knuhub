@@ -751,14 +751,14 @@ isOneToOne: false
                   ]
                 },"review_summary": {
                   Row: {
-                    "code_included": boolean,"created_at": string,"fingerprint": string,"strengths": Json,"submission_id": string,"weaknesses": Json
+                    "code_included": boolean,"created_at": string,"fingerprint": string,"strengths": NonNullable<Json>,"submission_id": string,"weaknesses": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "code_included": boolean,"created_at"?: string,"fingerprint": string,"strengths": Json,"submission_id": string,"weaknesses": Json
+                    "code_included": boolean,"created_at"?: string,"fingerprint": string,"strengths": NonNullable<Json>,"submission_id": string,"weaknesses": NonNullable<Json>
                   }
                   Update: {
-                    "code_included"?: boolean,"created_at"?: string,"fingerprint"?: string,"strengths"?: Json,"submission_id"?: string,"weaknesses"?: Json
+                    "code_included"?: boolean,"created_at"?: string,"fingerprint"?: string,"strengths"?: NonNullable<Json>,"submission_id"?: string,"weaknesses"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
