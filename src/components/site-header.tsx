@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logOut } from "@/app/(auth)/actions";
+import { NotificationBell } from "@/app/notifications/notification-bell";
 import { SiteMenu } from "@/components/site-menu";
 import { Button } from "@/components/ui/button";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -34,10 +35,14 @@ async function AccountActions() {
   } = await supabase.auth.getUser();
   // Signed out, the menu only offers the 화면 테마.
   if (!user) return <SiteMenu signedIn={false} isAdmin={false} />;
-  const { data: isAdmin } = await supabase.rpc("is_admin");
+  const [{ data: isAdmin }, { count: unread }] = await Promise.all([
+    supabase.rpc("is_admin"),
+    supabase.from("notification").select("id", { count: "exact", head: true }).is("read_at", null),
+  ]);
 
   return (
     <div className="flex items-center gap-2">
+      <NotificationBell initialCount={unread ?? 0} />
       {/* On phones these move into the menu so the logo keeps its full size. */}
       <Button size="lg" className="hidden px-4 sm:inline-flex" nativeButton={false} render={<Link href="/profile" />}>
         프로필
