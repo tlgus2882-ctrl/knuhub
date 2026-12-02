@@ -33,6 +33,8 @@ export type PythonMessage =
 /**
  * The worker's source. It is started from a data: URL, so it has no origin of its own: the submitted
  * code cannot send requests as this site or read its storage. Pyodide comes from the CDN.
+ * It must run as a module worker (`type: "module"`): Pyodide 314+ refuses classic workers, and as the
+ * script is cross-origin the browser reports that only as "failed to load".
  * Only the standard library is there (no package installs, #104).
  */
 export function pythonWorkerSource(): string {
@@ -43,7 +45,7 @@ self.onmessage = async (event) => {
   const { files, entry, stdin } = event.data;
   let input = stdin || null;
   try {
-    importScripts(INDEX_URL + "pyodide.js");
+    const { loadPyodide } = await import(INDEX_URL + "pyodide.mjs");
     const pyodide = await loadPyodide({ indexURL: INDEX_URL });
     pyodide.setStdin({ stdin: () => { const text = input; input = null; return text; } });
     // Raw writes, so output without a final newline (print(end="")) shows up too.

@@ -43,7 +43,9 @@ export function PythonRunner({ files, entry }: { files: PythonJob["files"]; entr
     setOutput([]);
     setStatus("loading");
     let shown = 0;
-    const w = new Worker(`data:text/javascript;charset=utf-8,${encodeURIComponent(pythonWorkerSource())}`);
+    const w = new Worker(`data:text/javascript;charset=utf-8,${encodeURIComponent(pythonWorkerSource())}`, {
+      type: "module",
+    });
     worker.current = w;
     w.onmessage = ({ data }: MessageEvent<PythonMessage>) => {
       if (worker.current !== w) return;
